@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Cart — Inkwell</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .cart-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 2rem;
+      padding: 2.5rem 0 4rem;
+      align-items: flex-start;
+    }
+    @media (max-width: 800px) { .cart-layout { grid-template-columns: 1fr; } }
+
+    .cart-items-box { display: flex; flex-direction: column; gap: 1rem; }
+
+    .cart-item {
+      background: white;
+      border: 1px solid var(--warm);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      display: flex; align-items: center; gap: 1.25rem;
+      transition: box-shadow 0.2s;
+    }
+    .cart-item:hover { box-shadow: 0 4px 20px var(--shadow); }
+
+    .item-icon { font-size: 2.5rem; flex-shrink: 0; width: 60px; text-align: center; }
+
+    .item-info { flex: 1; min-width: 0; }
+    .item-name { font-family: 'Playfair Display', serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .item-unit-price { font-size: 0.83rem; color: var(--muted); }
+
+    .item-controls { display: flex; align-items: center; gap: 1rem; }
+    .item-subtotal { font-size: 1.1rem; font-weight: 700; color: var(--accent); min-width: 65px; text-align: right; }
+
+    .remove-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 1.1rem;
+      padding: 0.35rem; border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .remove-btn:hover { color: var(--danger); background: #fde8e8; }
+    .summary-card {
+      background: white;
+      border: 1px solid var(--warm);
+      border-radius: 16px;
+      overflow: hidden;
+      position: sticky; top: 80px;
+      box-shadow: 0 4px 20px var(--shadow);
+    }
+    .summary-header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 1.25rem 1.5rem;
+    }
+    .summary-header h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.2rem; font-style: italic;
+    }
+    .summary-body { padding: 1.5rem; }
+    .summary-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.85rem; font-size: 0.9rem;
+    }
+    .summary-row.total {
+      border-top: 2px solid var(--warm);
+      padding-top: 0.85rem; margin-top: 0.25rem;
+      font-size: 1.2rem; font-weight: 700;
+    }
+    .summary-row.total .label { font-family: 'Playfair Display', serif; }
+    .summary-row.total .value { color: var(--accent); }
+    .summary-note {
+      background: var(--cream); border-radius: 8px; padding: 0.75rem 1rem;
+      font-size: 0.8rem; color: var(--muted); margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+
+    .cart-loading {
+      text-align: center; padding: 4rem 2rem; color: var(--muted);
+    }
+    .big-loader {
+      width: 40px; height: 40px;
+      border: 3px solid var(--warm);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="index.html">Ink<span>well</span></a>
+  <div class="nav-links"></div>
+</nav>
+
+<div class="page-header">
+  <h1>Shopping Cart</h1>
+  <p>Review your items and place your order</p>
+</div>
+
+<div class="container section">
+  <div id="cart-content">
+    <div class="cart-loading">
+      <div class="big-loader"></div>
+      <p>Loading your cart...</p>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="utils.js"></script>
+<script>
+if (!Auth.isLoggedIn()) {
+  window.location.href = 'login.html';
+}
+
+renderNav('cart');
+
+const ICONS = {
+  pen:'🖊️', notebook:'📓', pencil:'✏️', eraser:'🧹',
+  sharpener:'⚙️', highlighter:'🖍️', ruler:'📏', stapler:'📎',
+};
+function getIcon(name) {
+  const k = name.toLowerCase();
+  for (const [key, val] of Object.entries(ICONS)) if (k.includes(key)) return val;
+  return '📦';
+}
+
+let cartData = { items: [], totalPrice: 0 };
+
+async function loadCart() {
+  try {
+    const data = await api('GET', '/cart');
+    cartData = data.cart || { items: [], totalPrice: 0 };
+    renderCart();
+  } catch (err) {
+    document.getElementById('cart-content').innerHTML =
+      `<div class="empty-state"><span class="icon">⚠️</span><h3>Error loading cart</h3><p>${err.message}</p></div>`;
+  }
+}
+
+function renderCart() {
+  const { items, totalPrice } = cartData;
+
+  if (!items || items.length === 0) {
+    document.getElementById('cart-content').innerHTML = `
+      <div class="empty-state">
+        <span class="icon">🛒</span>
+        <h3>Your cart is empty</h3>
+        <p>Browse our collection and add something beautiful.</p>
+        <a href="index.html" class="btn btn-primary" style="margin-top:1.5rem">Browse Collection →</a>
+      </div>`;
+    return;
+  }
+
+  const itemsHTML = items.map(item => {
+    const product = item.productId;
+    const subtotal = product.price * item.quantity;
+    return `
+      <div class="cart-item" data-product-id="${product._id}">
+        <div class="item-icon">${getIcon(product.name)}</div>
+        <div class="item-info">
+          <div class="item-name">${product.name}</div>
+          <div class="item-unit-price">₹${product.price} each · ${product.quantity} in stock</div>
+        </div>
+        <div class="item-controls">
+          <div class="qty-control">
+            <button onclick="updateQty('${product._id}', ${item.quantity - 1}, ${product.quantity})">−</button>
+            <input type="number" value="${item.quantity}" min="1" max="${product.quantity}" readonly />
+            <button onclick="updateQty('${product._id}', ${item.quantity + 1}, ${product.quantity})">+</button>
+          </div>
+          <div class="item-subtotal">₹${subtotal}</div>
+          <button class="remove-btn" onclick="removeItem('${product._id}')" title="Remove">🗑</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  const itemCount = items.reduce((s, i) => s + i.quantity, 0);
+
+  document.getElementById('cart-content').innerHTML = `
+    <div class="cart-layout">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem;">
+          <h2 style="font-family:'Playfair Display',serif; font-size:1.4rem;">
+            Your Items <span style="color:var(--muted); font-size:1rem; font-family:'DM Sans',sans-serif; font-weight:400">(${itemCount})</span>
+          </h2>
+          <a href="index.html" style="color:var(--accent); font-size:0.875rem; text-decoration:none; font-weight:500">← Continue Shopping</a>
+        </div>
+        <div class="cart-items-box">${itemsHTML}</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-header">
+          <h3>Order Summary</h3>
+        </div>
+        <div class="summary-body">
+          ${items.map(i => `
+            <div class="summary-row">
+              <span class="label">${i.productId.name} × ${i.quantity}</span>
+              <span class="value">₹${i.productId.price * i.quantity}</span>
+            </div>`).join('')}
+
+          <div class="summary-row total">
+            <span class="label">Total</span>
+            <span class="value">₹${totalPrice}</span>
+          </div>
+
+          <div class="summary-note">
+            📦 No additional charges. Order placed instantly with one click.
+          </div>
+
+          <button class="btn btn-primary btn-full btn-lg" id="place-order-btn" onclick="placeOrder()">
+            Place Order Now
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function updateQty(productId, newQty, maxQty) {
+  if (newQty < 1) { removeItem(productId); return; }
+  if (newQty > maxQty) { toast(`Only ${maxQty} available`, 'error'); return; }
+  try {
+    await api('PUT', `/cart/${productId}`, { quantity: newQty });
+    await loadCart();
+    updateCartCount();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function removeItem(productId) {
+  try {
+    await api('DELETE', `/cart/${productId}`);
+    toast('Item removed from cart', 'info');
+    await loadCart();
+    updateCartCount();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function placeOrder() {
+  const btn = document.getElementById('place-order-btn');
+  btn.innerHTML = '<span class="loader"></span> Placing order...';
+  btn.disabled = true;
+  try {
+    const data = await api('POST', '/orders');
+    toast('Order placed successfully! 🎉', 'success');
+    document.getElementById('cart-content').innerHTML = `
+      <div class="empty-state">
+        <span class="icon">🎉</span>
+        <h3>Order Placed Successfully!</h3>
+        <p>Total: <strong>₹${data.order.totalPrice}</strong> · Order ID: ${data.order.id}</p>
+        <div style="display:flex; gap:1rem; justify-content:center; margin-top:1.5rem; flex-wrap:wrap">
+          <a href="orders.html" class="btn btn-primary">View My Orders</a>
+          <a href="index.html" class="btn btn-outline">Continue Shopping</a>
+        </div>
+      </div>`;
+    updateCartCount();
+  } catch (err) {
+    toast(err.message, 'error');
+    btn.innerHTML = 'Place Order Now';
+    btn.disabled = false;
+  }
+}
+
+loadCart();
+</script>
+</body>
+</html>

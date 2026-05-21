@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — Inkwell</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .auth-wrapper {
+      flex: 1; display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: calc(100vh - 60px);
+    }
+
+    .auth-panel-left {
+      background: var(--cream);
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: flex-start;
+      padding: 4rem 3.5rem;
+      position: relative; overflow: hidden;
+      border-right: 1px solid var(--warm);
+    }
+    .auth-panel-left::after {
+      content: '✦';
+      position: absolute; font-size: 18rem;
+      color: rgba(200,98,42,0.06); right: -2rem; bottom: -3rem;
+      font-family: 'Playfair Display', serif;
+      line-height: 1;
+    }
+    .auth-panel-left .label {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 2rem;
+    }
+    .auth-panel-left h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.6rem; font-weight: 900; font-style: italic;
+      color: var(--ink); line-height: 1.15; margin-bottom: 1.25rem;
+    }
+    .auth-panel-left p { color: var(--muted); max-width: 340px; line-height: 1.7; }
+    .perks { margin-top: 2.5rem; display: flex; flex-direction: column; gap: 1rem; }
+    .perk { display: flex; align-items: flex-start; gap: 0.85rem; }
+    .perk-icon { font-size: 1.4rem; }
+    .perk-text strong { display: block; font-weight: 600; font-size: 0.9rem; color: var(--ink); }
+    .perk-text span { font-size: 0.8rem; color: var(--muted); }
+
+    .auth-panel-right {
+      display: flex; align-items: center; justify-content: center;
+      padding: 3rem 2rem; background: var(--paper);
+    }
+    .auth-form-box { width: 100%; max-width: 420px; }
+    .auth-form-box h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem; font-weight: 700; margin-bottom: 0.4rem;
+    }
+    .auth-form-box .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+    .auth-form-box .subtitle a { color: var(--accent); text-decoration: none; font-weight: 600; }
+
+    .form-card {
+      background: white;
+      border: 1px solid var(--warm);
+      border-radius: 16px; padding: 2rem;
+      box-shadow: 0 4px 24px var(--shadow);
+    }
+    .error-msg {
+      background: #fde8e8; border: 1px solid #f5c6c6;
+      border-radius: 8px; padding: 0.75rem 1rem;
+      color: var(--danger); font-size: 0.875rem;
+      margin-bottom: 1rem; display: none;
+    }
+
+    @media (max-width: 700px) {
+      .auth-wrapper { grid-template-columns: 1fr; }
+      .auth-panel-left { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="index.html">Ink<span>well</span></a>
+  <div class="nav-links"></div>
+</nav>
+
+<div class="auth-wrapper">
+  <div class="auth-panel-left">
+    <span class="label">✦ Join Inkwell</span>
+    <h2>Start Your<br>Stationery<br>Journey</h2>
+    <p>Create a free account and get instant access to our curated stationery collection.</p>
+    <div class="perks">
+      <div class="perk">
+        <span class="perk-icon">🛒</span>
+        <div class="perk-text">
+          <strong>Personal Cart</strong>
+          <span>Your own cart with quantity controls</span>
+        </div>
+      </div>
+      <div class="perk">
+        <span class="perk-icon">📦</span>
+        <div class="perk-text">
+          <strong>Order Tracking</strong>
+          <span>View all your past orders anytime</span>
+        </div>
+      </div>
+      <div class="perk">
+        <span class="perk-icon">⚡</span>
+        <div class="perk-text">
+          <strong>Instant Orders</strong>
+          <span>One click from cart to confirmed order</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-panel-right">
+    <div class="auth-form-box">
+      <h1>Create Account</h1>
+      <p class="subtitle">Already have one? <a href="login.html">Sign in instead</a></p>
+
+      <div class="form-card">
+        <div class="error-msg" id="error-msg"></div>
+
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="name" placeholder="Kanchan Kumawat" autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="password" placeholder="Min. 6 characters" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" id="confirm" placeholder="Repeat password" autocomplete="new-password" />
+        </div>
+
+        <button class="btn btn-primary btn-full" id="register-btn" onclick="handleRegister()">
+          Create Account
+        </button>
+
+        <hr class="divider" />
+        <p style="text-align:center; font-size:0.8rem; color:var(--muted)">
+          By registering, you agree to our terms of service.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="utils.js"></script>
+<script>
+renderNav();
+if (Auth.isLoggedIn()) window.location.href = 'index.html';
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') handleRegister(); });
+
+async function handleRegister() {
+  const name     = document.getElementById('name').value.trim();
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const confirm  = document.getElementById('confirm').value;
+  const btn      = document.getElementById('register-btn');
+
+  document.getElementById('error-msg').style.display = 'none';
+
+  if (!name || !email || !password || !confirm) return showError('All fields are required.');
+  if (name.length < 2)    return showError('Name must be at least 2 characters.');
+  if (password.length < 6) return showError('Password must be at least 6 characters.');
+  if (password !== confirm) return showError('Passwords do not match.');
+
+  btn.innerHTML = '<span class="loader"></span> Creating account...';
+  btn.disabled = true;
+
+  try {
+    const data = await api('POST', '/auth/register', { name, email, password });
+    Auth.save(data.token, data.user);
+    toast('Account created! Welcome, ' + data.user.name.split(' ')[0] + '! 🎉', 'success');
+    setTimeout(() => window.location.href = 'index.html', 900);
+  } catch (err) {
+    showError(err.message);
+    btn.innerHTML = 'Create Account';
+    btn.disabled = false;
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>
